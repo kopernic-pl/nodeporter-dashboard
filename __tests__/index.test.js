@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { faker } from '@faker-js/faker';
 import Home from '../pages/index';
 
@@ -215,27 +215,23 @@ describe('Home page', () => {
     // Wait for initial load to complete
     const refreshButton = await screen.findByRole('button', { name: /refresh/i });
 
-    // Mock slow response to test loading state
-    fetch.resetMocks();
-    fetch.mockResponseOnce(JSON.stringify({ envType: 'local' }));
-    fetch.mockImplementationOnce(
-      () =>
-        new Promise((resolve) =>
-          setTimeout(() => resolve({ ok: true, json: () => Promise.resolve([]) }), 100)
-        )
-    );
-    fetch.mockImplementationOnce(
-      () =>
-        new Promise((resolve) =>
-          setTimeout(() => resolve({ ok: true, json: () => Promise.resolve([]) }), 100)
-        )
-    );
+    const refresh = Promise.withResolvers();
+    fetch
+      .mockImplementationOnce(() => refresh.promise)
+      .mockImplementationOnce(() => refresh.promise);
 
     fireEvent.click(refreshButton);
 
     // Should show loading state
     expect(screen.getAllByText('Loading...')).toHaveLength(2);
     expect(refreshButton).toBeDisabled();
+
+    await act(async () => {
+      refresh.resolve({ ok: true, json: async () => [] });
+    });
+
+    expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /refresh/i })).toBeEnabled();
   });
 
   it('displays fetch time after data loads', async () => {
