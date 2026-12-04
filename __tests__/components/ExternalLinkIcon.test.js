@@ -2,24 +2,6 @@ import React from 'react';
 import { render } from '@testing-library/react';
 import ExternalLinkIcon from '../../components/ExternalLinkIcon';
 
-// Suppress styled-jsx warnings for tests
-const originalError = console.error;
-beforeAll(() => {
-  console.error = (...args) => {
-    if (
-      typeof args[0] === 'string' &&
-      args[0].includes('Received `true` for a non-boolean attribute')
-    ) {
-      return;
-    }
-    originalError.call(console, ...args);
-  };
-});
-
-afterAll(() => {
-  console.error = originalError;
-});
-
 describe('ExternalLinkIcon', () => {
   it('renders with default size', () => {
     render(<ExternalLinkIcon />);
@@ -67,28 +49,12 @@ describe('ExternalLinkIcon', () => {
     expect(rect).toHaveAttribute('stroke-width', '2');
   });
 
-  it('has correct CSS styles and classes', () => {
+  it('uses the theme colors for the default and hover strokes', () => {
     render(<ExternalLinkIcon />);
 
-    const svg = document.querySelector('svg');
-    expect(svg).toBeInTheDocument();
-
-    // Check CSS variables
-    expect(svg).toHaveStyle({
-      '--icon-stroke': 'var(--retro-text)',
-      '--icon-hover': 'var(--retro-accent1)',
-    });
-
-    // Check class
-    expect(svg).toHaveClass('external-link-icon');
-  });
-
-  it('contains styled-jsx style tag', () => {
-    render(<ExternalLinkIcon />);
-
-    // Check that a style tag exists (styled-jsx should inject it)
-    const styleTags = document.querySelectorAll('style');
-    expect(styleTags.length).toBeGreaterThanOrEqual(0);
+    const styles = document.head.textContent;
+    expect(styles).toContain('stroke:var(--retro-text)');
+    expect(styles).toMatch(/a:hover[^{}]*\{stroke:var\(--retro-accent1\)/);
   });
 
   it('has correct namespace and attributes', () => {
