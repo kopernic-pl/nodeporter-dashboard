@@ -1,18 +1,26 @@
+jest.unmock('../../utils/logger');
+jest.mock('pino', () => jest.fn());
+
 describe('logger', () => {
-  it('can import the logger module', () => {
-    expect(() => {
-      require('../../utils/logger');
-    }).not.toThrow();
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.resetModules();
   });
 
-  it('logger module can be required', () => {
-    const loggerModule = require('../../utils/logger');
-    expect(loggerModule).toBeDefined();
-  });
+  it.each([
+    ['production', undefined, 'info', undefined],
+    ['development', 'debug', 'debug', { target: 'pino-pretty' }],
+  ])('configures Pino for %s', (nodeEnv, logLevel, level, transport) => {
+    const env = { ...process.env, NODE_ENV: nodeEnv };
+    delete env.LOG_LEVEL;
+    if (logLevel) {
+      env.LOG_LEVEL = logLevel;
+    }
+    jest.replaceProperty(process, 'env', env);
 
-  it('logger module has some properties', () => {
-    const loggerModule = require('../../utils/logger');
-    // Just check that the module exists and has some properties
-    expect(typeof loggerModule).toBe('object');
+    const pino = require('pino');
+    require('../../utils/logger');
+
+    expect(pino).toHaveBeenCalledWith({ level, transport });
   });
 });
