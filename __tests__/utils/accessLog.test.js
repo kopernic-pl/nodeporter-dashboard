@@ -1,83 +1,85 @@
+import { EventEmitter } from 'node:events';
 import accessLog from '../../utils/accessLog';
+import logger from '../../utils/logger';
 
-// Mock logger to avoid actual logging during tests
 jest.mock('../../utils/logger', () => ({
   info: jest.fn(),
 }));
 
 describe('accessLog', () => {
-  let mockReq, mockRes, mockNext;
+  let req;
+  let res;
 
   beforeEach(() => {
-    mockReq = {
+    jest.clearAllMocks();
+    req = {
       method: 'GET',
-      url: '/test',
+      url: '/api/services',
       headers: {
         'user-agent': 'test-agent',
-        referer: 'http://example.com',
+        referer: 'https://example.com',
+        referrer: 'https://fallback.example.com',
       },
-      socket: {
-        remoteAddress: '127.0.0.1',
-      },
+      socket: { remoteAddress: '127.0.0.1' },
     };
-
-    mockRes = {
+    res = Object.assign(new EventEmitter(), {
       statusCode: 200,
       getHeader: jest.fn().mockReturnValue('1024'),
-      on: jest.fn(),
-    };
-
-    mockNext = jest.fn();
+    });
   });
 
-  it('should be a function', () => {
-    expect(typeof accessLog).toBe('function');
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
-  it('should call next function when provided', () => {
-    accessLog(mockReq, mockRes, mockNext);
-    expect(mockNext).toHaveBeenCalled();
-  });
+  it('calls next immediately and logs the final response on finish', () => {
+    jest.spyOn(process.hrtime, 'bigint').mockReturnValueOnce(0n).mockReturnValueOnce(2500000n);
+    const next = jest.fn();
 
-  it('should not throw when next is not provided', () => {
-    expect(() => {
-      accessLog(mockReq, mockRes);
-    }).not.toThrow();
-  });
+    accessLog(req, res, next);
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(logger.info).not.toHaveBeenCalled();
 
-  it('should set up finish event listener', () => {
-    accessLog(mockReq, mockRes, mockNext);
-    expect(mockRes.on).toHaveBeenCalledWith('finish', expect.any(Function));
-  });
+    res.statusCode = 201;
+    res.emit('finish');
 
-  it('should handle request with minimal headers', () => {
-    const minimalReq = {
-      method: 'POST',
-      url: '/api/test',
-      headers: {},
-      socket: {
-        remoteAddress: '192.168.1.1',
+    expect(res.getHeader).toHaveBeenCalledWith('content-length');
+    expect(logger.info).toHaveBeenCalledTimes(1);
+    expect(logger.info).toHaveBeenCalledWith(
+      {
+        type: 'access',
+        remote_addr: '127.0.0.1',
+        method: 'GET',
+        url: '/api/services',
+        status: 201,
+        bytes: '1024',
+        referrer: 'https://example.com',
+        user_agent: 'test-agent',
+        duration_ms: '2.50',
       },
-    };
-
-    expect(() => {
-      accessLog(minimalReq, mockRes, mockNext);
-    }).not.toThrow();
+      'GET /api/services 201 1024B'
+    );
   });
 
-  it('should handle response without content-length header', () => {
-    mockRes.getHeader = jest.fn().mockReturnValue(null);
+  it.each([
+    ['the header is absent', () => undefined],
+    ['the getter is absent', undefined],
+  ])('logs zero bytes when %s', (_description, getHeader) => {
+    delete req.socket;
+    req.headers = { referrer: 'https://fallback.example.com' };
+    res.getHeader = getHeader;
 
-    expect(() => {
-      accessLog(mockReq, mockRes, mockNext);
-    }).not.toThrow();
-  });
+    accessLog(req, res);
+    res.emit('finish');
 
-  it('should handle response without getHeader method', () => {
-    delete mockRes.getHeader;
-
-    expect(() => {
-      accessLog(mockReq, mockRes, mockNext);
-    }).not.toThrow();
+    expect(logger.info).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bytes: 0,
+        remote_addr: undefined,
+        referrer: 'https://fallback.example.com',
+        user_agent: undefined,
+      }),
+      'GET /api/services 200 0B'
+    );
   });
 });
