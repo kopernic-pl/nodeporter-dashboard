@@ -1,3 +1,4 @@
+import { KubeConfig } from '@kubernetes/client-node';
 import handler from '../../pages/api/nodes';
 let mockListNode;
 
@@ -77,22 +78,46 @@ describe('/api/nodes API', () => {
     ]);
   });
 
-  it('should return 500 if items is missing or not an array', async () => {
+  it('should return 502 if items is missing or not an array', async () => {
     mockListNode.mockResolvedValue({});
     await handler(req, res);
-    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.status).toHaveBeenCalledWith(502);
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({ error: 'Failed to fetch nodes' })
     );
   });
 
-  it('should return 500 if k8sApi.listNode throws', async () => {
+  it.each([{ conditions: {} }, { conditions: [null] }])(
+    'returns 502 for malformed node status %j',
+    async (status) => {
+      mockListNode.mockResolvedValue({ items: [{ metadata: { name: 'node1' }, status }] });
+
+      await handler(req, res);
+
+      expect(res.status).toHaveBeenCalledWith(502);
+      expect(res.json).toHaveBeenCalledWith({ error: 'Failed to fetch nodes' });
+    }
+  );
+
+  it('should return 503 if k8sApi.listNode throws', async () => {
     mockListNode.mockRejectedValue(new Error('boom'));
     await handler(req, res);
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({ error: 'Failed to fetch nodes', details: 'boom' })
-    );
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(res.json).toHaveBeenCalledWith({ error: 'Failed to fetch nodes' });
+  });
+
+  it('returns 503 when the configured Kubernetes file is missing', async () => {
+    KubeConfig.mockImplementationOnce(() => ({
+      loadFromDefault: () => {
+        throw Object.assign(new Error('Missing config file'), { code: 'ENOENT' });
+      },
+    }));
+
+    await handler(req, res);
+
+    expect(mockListNode).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(res.json).toHaveBeenCalledWith({ error: 'Failed to fetch nodes' });
   });
 
   it('should use loadFromCluster if in-cluster env vars are set', async () => {

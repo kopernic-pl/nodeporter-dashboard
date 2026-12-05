@@ -171,16 +171,11 @@ describe('Home page', () => {
     expect(screen.getByText(/total Memory: 24576 MiB/)).toBeInTheDocument();
   });
 
-  it('handles nodes error and displays error message', async () => {
-    const nodesError = new Error('Failed to fetch nodes');
-
+  it('uses consistent messages when the nodes and services APIs fail', async () => {
     fetch.resetMocks();
     fetch.mockImplementation((url) => {
       if (url.includes('/api/services')) {
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve([]),
-        });
+        return Promise.resolve({ ok: false, status: 503 });
       }
       if (url.includes('/api/envtype')) {
         return Promise.resolve({
@@ -189,7 +184,7 @@ describe('Home page', () => {
         });
       }
       if (url.includes('/api/nodes')) {
-        return Promise.reject(nodesError);
+        return Promise.resolve({ ok: false, status: 503 });
       }
       return Promise.reject(new Error(`Unknown URL: ${url}`));
     });
@@ -197,10 +192,9 @@ describe('Home page', () => {
     render(<Home />);
 
     await waitFor(() => {
-      expect(screen.getByText(/Nodes error:/)).toBeInTheDocument();
+      expect(screen.getByText('Failed to fetch nodes')).toBeInTheDocument();
+      expect(screen.getByText('Failed to fetch services')).toBeInTheDocument();
     });
-
-    expect(screen.getByText(/Nodes error: Failed to fetch nodes/)).toBeInTheDocument();
   });
 
   it('shows loading state when refreshing data', async () => {

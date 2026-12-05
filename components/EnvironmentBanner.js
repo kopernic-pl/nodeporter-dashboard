@@ -52,6 +52,10 @@ const EnvironmentBanner = ({ envType }) => {
       StyledBanner = InClusterBanner;
       message = 'Running in-cluster (production/Kubernetes)';
       break;
+    case 'demo':
+      StyledBanner = LocalBanner;
+      message = 'Demo mode (sample Kubernetes data)';
+      break;
     case 'local':
       StyledBanner = LocalBanner;
       message = 'Running in local/dev mode';

@@ -37,11 +37,16 @@ NodePorter provides a user-friendly, retro≥-styled dashboard that discovers an
 ### Running locally
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
 - Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+Development mode shows sample nodes and services when neither `KUBECONFIG` nor
+`~/.kube/config` is set up. To force sample data while developing outside a
+cluster, run `NODEPORTER_DEMO=1 npm run dev`. The demo service addresses are
+examples and do not point to running services.
 
 ### Running container
 

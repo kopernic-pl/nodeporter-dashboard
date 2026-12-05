@@ -17,6 +17,7 @@
   },
   "scripts": {
     "dev": "NEXT_TELEMETRY_DISABLED=1 next dev",
+    "dev:demo": "NODEPORTER_DEMO=1 npm run dev",
     "build": "NEXT_TELEMETRY_DISABLED=1 next build",
     "start": "NEXT_TELEMETRY_DISABLED=1 next start",
     "lint": "npm run spellcheck && npm run lint:md && eslint . && npm run lint:helm",

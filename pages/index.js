@@ -2,7 +2,7 @@ import React, { useState, useCallback } from 'react';
 import FetchTime from '../components/FetchTime';
 import EnvironmentBanner from '../components/EnvironmentBanner';
 import Button from '../components/Button';
-import Error from '../components/Error';
+import ErrorMessage from '../components/Error';
 import ClusterSummary from '../components/ClusterSummary';
 import ServicesTable from '../components/ServicesTable';
 import ServiceFilters from '../components/ServiceFilters';
@@ -47,7 +47,9 @@ export default function Home() {
     // Fetch nodes data only (services are handled by useServices hook)
     const nodesPromise = fetch('/api/nodes')
       .then((response) => {
-        if (!response.ok) {throw new Error('Failed to fetch nodes');}
+        if (!response.ok) {
+          throw new Error('Failed to fetch nodes');
+        }
         return response.json();
       })
       .then((nodesData) => {
@@ -121,7 +123,8 @@ export default function Home() {
           {refreshing ? 'Loading...' : 'Refresh'}
         </Button>
       )}
-      {nodesError && <Error>Nodes error: {nodesError}</Error>}
+      {nodesError && <ErrorMessage>{nodesError}</ErrorMessage>}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
       {nodeSummary && (
         <ClusterSummary>
           <b>Cluster Summary:</b> {nodeSummary.numNodes} node{nodeSummary.numNodes === 1 ? '' : 's'}
@@ -129,7 +132,6 @@ export default function Home() {
           {nodeSummary.totalMemory} MiB
         </ClusterSummary>
       )}
-      {error && <Error>{error}</Error>}
       {(availableNamespaces.length > 0 || availableTypes.length > 0) && (
         <FilterButton
           showFilters={showFilters}
