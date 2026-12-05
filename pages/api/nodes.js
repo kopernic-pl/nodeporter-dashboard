@@ -8,7 +8,8 @@ import { demoNodes } from '../../utils/demoData';
 function hasInvalidConditions(node) {
   const conditions = node?.status?.conditions;
   return (
-    conditions != null &&
+    conditions !== null &&
+    conditions !== undefined &&
     (!Array.isArray(conditions) ||
       conditions.some(
         (condition) => typeof condition?.type !== 'string' || typeof condition.status !== 'string'
