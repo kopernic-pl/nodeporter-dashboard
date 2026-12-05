@@ -11,6 +11,7 @@ describe('Home page', () => {
 
   it.each([
     ['in-cluster', /Running in-cluster/i],
+    ['demo', 'Demo mode (sample Kubernetes data)'],
     ['local', /Running in local\/dev mode/i],
     ['unknown', /Environment type: unknown/i],
   ])('shows correct banner for envType=%s', async (envType, expectedText) => {

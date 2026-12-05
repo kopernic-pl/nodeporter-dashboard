@@ -1,9 +1,24 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { faker } from '@faker-js/faker';
 import FetchTime from '../../components/FetchTime';
 
 describe('FetchTime', () => {
+  it('hides the fetch time after five seconds', () => {
+    jest.useFakeTimers();
+    try {
+      render(<FetchTime fetchTime={1250} />);
+
+      act(() => jest.advanceTimersByTime(4999));
+      expect(screen.getByText('Fetch time: 1.25s')).toBeInTheDocument();
+
+      act(() => jest.advanceTimersByTime(1));
+      expect(screen.queryByText('Fetch time: 1.25s')).not.toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('renders nothing if fetchTime is null', () => {
     const { container } = render(<FetchTime fetchTime={null} />);
     expect(container.firstChild).toBeNull();
