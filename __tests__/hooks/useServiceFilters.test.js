@@ -2,6 +2,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useServiceFilters } from '../../hooks/useServiceFilters';
 
 describe('useServiceFilters', () => {
+  const storageKey = 'nodeporter:service-filters';
   const mockServices = [
     {
       metadata: {
@@ -63,6 +64,7 @@ describe('useServiceFilters', () => {
     const filters = { namespaces: ['default'], types: ['NodePort'], searchText: 'api' };
     const first = renderHook(() => useServiceFilters(mockServices));
     act(() => first.result.current.updateFilters(filters));
+    expect(JSON.parse(window.localStorage.getItem(storageKey))).toEqual(filters);
     first.unmount();
 
     const reloaded = renderHook(() => useServiceFilters(mockServices));
@@ -76,10 +78,33 @@ describe('useServiceFilters', () => {
   });
 
   it('uses the default filters if the saved value is malformed', () => {
-    window.localStorage.setItem('nodeporter:service-filters', '{');
+    window.localStorage.setItem(storageKey, '{');
 
     const { result } = renderHook(() => useServiceFilters(mockServices));
+    const defaults = { namespaces: [], types: [], searchText: '' };
+    expect(result.current.filters).toEqual(defaults);
     expect(result.current.filteredServices).toEqual(mockServices);
+    expect(JSON.parse(window.localStorage.getItem(storageKey))).toEqual(defaults);
+  });
+
+  it('discards non-string values in saved filters', () => {
+    window.localStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        namespaces: [null, 'default', 42],
+        types: ['NodePort', false],
+        searchText: 123,
+      })
+    );
+
+    const { result } = renderHook(() => useServiceFilters(mockServices));
+
+    expect(result.current.filters).toEqual({
+      namespaces: ['default'],
+      types: ['NodePort'],
+      searchText: '',
+    });
+    expect(result.current.filteredServices).toEqual([mockServices[1]]);
   });
 
   describe('initial state', () => {
@@ -103,11 +128,20 @@ describe('useServiceFilters', () => {
       const { result: result2 } = renderHook(() => useServiceFilters(undefined));
 
       expect(result1.current.filteredServices).toHaveLength(0);
+      expect(result1.current.availableNamespaces).toEqual([]);
+      expect(result1.current.availableTypes).toEqual([]);
       expect(result2.current.filteredServices).toHaveLength(0);
     });
 
-    it('should extract available namespaces and types', () => {
-      const { result } = renderHook(() => useServiceFilters(mockServices));
+    it('should update sorted, unique filter options when services change', () => {
+      const { result, rerender } = renderHook(({ services }) => useServiceFilters(services), {
+        initialProps: { services: [mockServices[1]] },
+      });
+
+      expect(result.current.availableNamespaces).toEqual(['default']);
+      expect(result.current.availableTypes).toEqual(['NodePort']);
+
+      rerender({ services: [...mockServices].reverse() });
 
       expect(result.current.availableNamespaces).toEqual(['default', 'kube-system', 'production']);
       expect(result.current.availableTypes).toEqual(['ClusterIP', 'LoadBalancer', 'NodePort']);
@@ -152,20 +186,6 @@ describe('useServiceFilters', () => {
       });
 
       expect(result.current.filteredServices).toHaveLength(0);
-    });
-
-    it('should clear namespace filter', () => {
-      const { result } = renderHook(() => useServiceFilters(mockServices));
-
-      act(() => {
-        result.current.setFilter('namespaces', ['default']);
-      });
-      expect(result.current.filteredServices).toHaveLength(2);
-
-      act(() => {
-        result.current.clearFilter('namespaces');
-      });
-      expect(result.current.filteredServices).toHaveLength(4);
     });
   });
 
@@ -222,15 +242,26 @@ describe('useServiceFilters', () => {
       expect(result.current.filteredServices[0].metadata.name).toBe('web-service');
     });
 
-    it('should filter by app label (case-insensitive)', () => {
+    it('should match an app label when the search is padded and uses different case', () => {
       const { result } = renderHook(() => useServiceFilters(mockServices));
 
       act(() => {
-        result.current.setFilter('searchText', 'API');
+        result.current.setFilter('searchText', '  API-APP  ');
       });
 
-      expect(result.current.filteredServices).toHaveLength(1);
-      expect(result.current.filteredServices[0].metadata.name).toBe('api-service');
+      expect(result.current.filteredServices).toEqual([mockServices[1]]);
+    });
+
+    it('should handle missing metadata, names, and labels during text search', () => {
+      const matchingService = { metadata: { name: 'sphere-service' } };
+      const services = [{}, { metadata: {} }, mockServices[2], matchingService];
+      const { result } = renderHook(() => useServiceFilters(services));
+
+      act(() => {
+        result.current.setFilter('searchText', 'here');
+      });
+
+      expect(result.current.filteredServices).toEqual([matchingService]);
     });
 
     it('should find services by partial name match', () => {
@@ -319,6 +350,31 @@ describe('useServiceFilters', () => {
   });
 
   describe('filter management', () => {
+    it.each([
+      ['namespaces', [], [mockServices[0], mockServices[2]]],
+      ['types', [], [mockServices[0], mockServices[1]]],
+      ['searchText', '', [mockServices[0]]],
+    ])('should clear only the %s filter', (filterType, clearedValue, expectedServices) => {
+      const initialFilters = {
+        namespaces: ['default'],
+        types: ['ClusterIP'],
+        searchText: 'service',
+      };
+      const { result } = renderHook(() => useServiceFilters(mockServices));
+
+      act(() => {
+        result.current.updateFilters(initialFilters);
+      });
+      expect(result.current.filteredServices).toEqual([mockServices[0]]);
+
+      act(() => {
+        result.current.clearFilter(filterType);
+      });
+
+      expect(result.current.filters).toEqual({ ...initialFilters, [filterType]: clearedValue });
+      expect(result.current.filteredServices).toEqual(expectedServices);
+    });
+
     it('should clear all filters', () => {
       const { result } = renderHook(() => useServiceFilters(mockServices));
 
@@ -359,7 +415,11 @@ describe('useServiceFilters', () => {
       act(() => {
         result.current.setFilter('searchText', 'test');
       });
-      expect(result.current.filters.searchText).toBe('test');
+      expect(result.current.filters).toEqual({
+        namespaces: ['default'],
+        types: ['NodePort'],
+        searchText: 'test',
+      });
     });
   });
 
@@ -400,20 +460,20 @@ describe('useServiceFilters', () => {
       });
     });
 
-    it('should count search text as active filter only when non-empty', () => {
+    it.each([
+      ['', 0],
+      ['   ', 0],
+      ['test', 1],
+    ])('should report the active filter count for search text %p', (searchText, count) => {
       const { result } = renderHook(() => useServiceFilters(mockServices));
 
       act(() => {
-        result.current.setFilter('searchText', '');
+        result.current.setFilter('searchText', searchText);
       });
-      let stats = result.current.getFilterStats();
-      expect(stats.activeFiltersCount).toBe(0);
 
-      act(() => {
-        result.current.setFilter('searchText', 'test');
-      });
-      stats = result.current.getFilterStats();
-      expect(stats.activeFiltersCount).toBe(1);
+      const stats = result.current.getFilterStats();
+      expect(stats.activeFiltersCount).toBe(count);
+      expect(stats.hasActiveFilters).toBe(count > 0);
     });
   });
 
