@@ -32,10 +32,33 @@ describe('development without Kubernetes', () => {
 
   it('serves labeled sample data without creating a Kubernetes client', async () => {
     expect(await request(envtype)).toEqual({ envType: 'demo' });
-    expect(await request(nodes)).toEqual([expect.objectContaining({ name: 'demo-node' })]);
-    expect(await request(services)).toContainEqual(
-      expect.objectContaining({ spec: expect.objectContaining({ type: 'NodePort' }) })
-    );
+    expect(await request(nodes)).toMatchObject([
+      {
+        name: 'demo-node',
+        status: 'True',
+        addresses: [{ type: 'InternalIP', address: '192.0.2.10' }],
+        capacity: { cpu: '4', memory: '8Gi' },
+        allocatable: { cpu: '4', memory: '8Gi' },
+      },
+    ]);
+    expect(await request(services)).toMatchObject([
+      {
+        metadata: { name: 'demo-web', namespace: 'default' },
+        spec: {
+          type: 'NodePort',
+          clusterIP: '192.0.2.20',
+          ports: [{ port: 80, protocol: 'TCP', nodePort: 30080 }],
+        },
+      },
+      {
+        metadata: { name: 'demo-metrics', namespace: 'monitoring' },
+        spec: {
+          type: 'ClusterIP',
+          clusterIP: '192.0.2.21',
+          ports: [{ port: 9090, protocol: 'TCP' }],
+        },
+      },
+    ]);
     expect(KubeConfig).not.toHaveBeenCalled();
   });
 
