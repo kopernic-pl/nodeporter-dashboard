@@ -1,0 +1,15 @@
+{
+  "testRunner": "jest",
+  "coverageAnalysis": "perTest",
+  "mutate": ["hooks/**/*.js", "utils/**/*.js"],
+  "jest": {
+    "configFile": "jest.config.js",
+    "config": {
+      "collectCoverage": false,
+      "coverageThreshold": {}
+    }
+  },
+  "htmlReporter": {
+    "fileName": "coverage/mutation.html"
+  }
+}

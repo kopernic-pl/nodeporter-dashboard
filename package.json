@@ -28,6 +28,7 @@
     "test:coverage": "jest --coverage",
     "test:coverage:watch": "jest --coverage --watch",
     "test:coverage:open": "open coverage/lcov-report/index.html",
+    "test:mutation": "stryker run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "spellcheck": "cspell --exclude node_modules '**/*.{js,jsx,ts,tsx,md}'"
@@ -59,6 +60,8 @@
     "@eslint/js": "10.0.1",
     "@faker-js/faker": "10.6.0",
     "@next/bundle-analyzer": "16.5.0",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/jest-runner": "10.1.1",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
