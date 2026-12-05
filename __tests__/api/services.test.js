@@ -44,22 +44,20 @@ describe('/api/services API', () => {
     expect(res.json).toHaveBeenCalledWith([{ name: 'svc1' }, { name: 'svc2' }]);
   });
 
-  it('should return 500 if items is missing or not an array', async () => {
+  it('should return 502 if items is missing or not an array', async () => {
     mockListServiceForAllNamespaces.mockResolvedValue({});
     await handler(req, res);
-    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.status).toHaveBeenCalledWith(502);
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({ error: 'Failed to fetch services' })
     );
   });
 
-  it('should return 500 if k8sApi.listServiceForAllNamespaces throws', async () => {
+  it('should return 503 if k8sApi.listServiceForAllNamespaces throws', async () => {
     mockListServiceForAllNamespaces.mockRejectedValue(new Error('boom'));
     await handler(req, res);
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({ error: 'Failed to fetch services', details: 'boom' })
-    );
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(res.json).toHaveBeenCalledWith({ error: 'Failed to fetch services' });
   });
 
   function cleanupKubeEnvVars() {
