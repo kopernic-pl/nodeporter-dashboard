@@ -82,4 +82,15 @@ describe('ServiceFilters', () => {
     fireEvent.click(screen.getByRole('button', { name: 'CLEAR ALL' }));
     expect(clearFilters).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ['namespaces', 'default', 'monitoring'],
+    ['types', 'ClusterIP', 'NodePort'],
+  ])('keeps the other %s selection when one is removed', (filterName, kept, removed) => {
+    const { setFilter } = renderFilters({ filters: { [filterName]: [kept, removed] } });
+
+    fireEvent.click(screen.getByRole('checkbox', { name: removed }));
+
+    expect(setFilter.mock.calls).toEqual([[filterName, [kept]]]);
+  });
 });

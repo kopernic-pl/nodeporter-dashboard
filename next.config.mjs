@@ -5,6 +5,7 @@ const withBundleAnalyzer = createBundleAnalyzer({
 });
 
 const nextConfig = {
+  allowedDevOrigins: ['192.168.1.36'],
   reactStrictMode: true,
   compiler: {
     styledComponents: true,

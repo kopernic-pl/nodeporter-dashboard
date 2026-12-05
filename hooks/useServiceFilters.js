@@ -1,22 +1,60 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
+
+const storageKey = 'nodeporter:service-filters';
+const defaultFilters = { namespaces: [], types: [], searchText: '' };
+
+function readFilters() {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(storageKey));
+    return {
+      namespaces: Array.isArray(saved?.namespaces)
+        ? saved.namespaces.filter((value) => typeof value === 'string')
+        : defaultFilters.namespaces,
+      types: Array.isArray(saved?.types)
+        ? saved.types.filter((value) => typeof value === 'string')
+        : defaultFilters.types,
+      searchText: typeof saved?.searchText === 'string' ? saved.searchText : '',
+    };
+  } catch {
+    return defaultFilters;
+  }
+}
 
 /**
  * Generic filtering hook for Kubernetes services
  * Supports namespace, service type, and text search filtering
  */
 export const useServiceFilters = (services = []) => {
-  const [filters, setFilters] = useState({
-    namespaces: [],
-    types: [],
-    searchText: '',
-  });
+  const [storedFilters, setFilters] = useState(null);
+  const filters = storedFilters ?? defaultFilters;
+
+  useEffect(() => {
+    const saved = readFilters();
+    // Load browser-only state after hydration so the first render matches the server.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFilters((current) => current ?? saved);
+  }, []);
+
+  useEffect(() => {
+    if (storedFilters === null) {
+      return;
+    }
+
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(storedFilters));
+    } catch {
+      // Filters still work in memory when browser storage is unavailable.
+    }
+  }, [storedFilters]);
 
   /**
    * Apply filters to services array
    * All filters are combined with AND logic
    */
   const filteredServices = useMemo(() => {
-    if (!Array.isArray(services)) {return [];}
+    if (!Array.isArray(services)) {
+      return [];
+    }
 
     return services.filter((service) => {
       // Namespace filter
@@ -54,7 +92,9 @@ export const useServiceFilters = (services = []) => {
    * Get available namespaces from services
    */
   const availableNamespaces = useMemo(() => {
-    if (!Array.isArray(services)) {return [];}
+    if (!Array.isArray(services)) {
+      return [];
+    }
     const namespaces = new Set();
     services.forEach((service) => {
       if (service.metadata?.namespace) {
@@ -68,7 +108,9 @@ export const useServiceFilters = (services = []) => {
    * Get available service types from services
    */
   const availableTypes = useMemo(() => {
-    if (!Array.isArray(services)) {return [];}
+    if (!Array.isArray(services)) {
+      return [];
+    }
     const types = new Set();
     services.forEach((service) => {
       if (service.spec?.type) {
@@ -83,7 +125,7 @@ export const useServiceFilters = (services = []) => {
    */
   const setFilter = useCallback((filterType, value) => {
     setFilters((prev) => ({
-      ...prev,
+      ...(prev ?? defaultFilters),
       [filterType]: value,
     }));
   }, []);
@@ -99,11 +141,7 @@ export const useServiceFilters = (services = []) => {
    * Clear all filters
    */
   const clearFilters = useCallback(() => {
-    setFilters({
-      namespaces: [],
-      types: [],
-      searchText: '',
-    });
+    setFilters(defaultFilters);
   }, []);
 
   /**
@@ -111,7 +149,7 @@ export const useServiceFilters = (services = []) => {
    */
   const clearFilter = useCallback((filterType) => {
     setFilters((prev) => ({
-      ...prev,
+      ...(prev ?? defaultFilters),
       [filterType]: filterType === 'searchText' ? '' : [],
     }));
   }, []);

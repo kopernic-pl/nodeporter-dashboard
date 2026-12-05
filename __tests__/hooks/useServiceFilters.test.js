@@ -56,6 +56,30 @@ describe('useServiceFilters', () => {
   beforeEach(() => {
     // Reset any state between tests
     jest.clearAllMocks();
+    window.localStorage.clear();
+  });
+
+  it('restores applied filters after remounting and remembers when they are cleared', () => {
+    const filters = { namespaces: ['default'], types: ['NodePort'], searchText: 'api' };
+    const first = renderHook(() => useServiceFilters(mockServices));
+    act(() => first.result.current.updateFilters(filters));
+    first.unmount();
+
+    const reloaded = renderHook(() => useServiceFilters(mockServices));
+    expect(reloaded.result.current.filters).toEqual(filters);
+    expect(reloaded.result.current.filteredServices).toEqual([mockServices[1]]);
+    act(() => reloaded.result.current.clearFilters());
+    reloaded.unmount();
+
+    const cleared = renderHook(() => useServiceFilters(mockServices));
+    expect(cleared.result.current.filteredServices).toEqual(mockServices);
+  });
+
+  it('uses the default filters if the saved value is malformed', () => {
+    window.localStorage.setItem('nodeporter:service-filters', '{');
+
+    const { result } = renderHook(() => useServiceFilters(mockServices));
+    expect(result.current.filteredServices).toEqual(mockServices);
   });
 
   describe('initial state', () => {
