@@ -1,6 +1,6 @@
 {
   "name": "nodeporter",
-  "version": "0.12.2",
+  "version": "0.12.3",
   "private": true,
   "dependencies": {
     "@fastify/cors": "11.4.3",
