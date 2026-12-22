@@ -72,7 +72,7 @@
     "cspell": "10.7.0",
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "globals": "17.15.0",
+    "globals": "17.15.1",
     "identity-obj-proxy": "3.0.0",
     "jest": "30.5.2",
     "jest-environment-jsdom": "30.5.2",
