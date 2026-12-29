@@ -7,7 +7,6 @@
     "@fontsource/press-start-2p": "5.3.1",
     "@fontsource/vt323": "5.3.1",
     "@kubernetes/client-node": "2.0.3",
-    "@next/env": "16.5.3",
     "fastify": "5.12.10",
     "next": "16.5.3",
     "pino": "10.4.0",
