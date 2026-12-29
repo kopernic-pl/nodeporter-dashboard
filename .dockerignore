@@ -1,0 +1,9 @@
+**/.env
+**/.env.*
+.git
+.idea
+.next
+.next-build-*
+node_modules
+coverage
+.stryker-tmp
