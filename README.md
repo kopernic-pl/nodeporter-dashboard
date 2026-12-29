@@ -26,6 +26,7 @@ NodePorter provides a user-friendly, retro≥-styled dashboard that discovers an
 - **Environment-aware banner:** Instantly see if you’re running in-cluster or local/dev mode.
 - **Kubernetes Service Table:** List all services, types, ports, and direct NodePort links.
 - **Cluster Node Summary:** See node count, total CPU, and memory at a glance.
+- **Live Node Usage:** See CPU and memory usage for reporting nodes, refreshed over Server-Sent Events.
 - **No hosts file or DNS hacks:** Access services using real node IPs—no manual setup required.
 - **Retro UI:** Styled with 8-bit fonts and vibrant colors that can be easily customized for local runs.
 - **AI-assisted development:** The codebase was built and refactored with the help of generative AI tools for rapid iteration.
@@ -46,7 +47,17 @@ npm run dev
 Development mode shows sample nodes and services when neither `KUBECONFIG` nor
 `~/.kube/config` is set up. To force sample data while developing outside a
 cluster, run `NODEPORTER_DEMO=1 npm run dev`. The demo service addresses are
-examples and do not point to running services.
+examples and do not point to running services. In demo mode, the dashboard
+shows simulated CPU and memory usage over Server-Sent Events. It receives a
+sample when it connects and every five seconds after that.
+
+With a Kubernetes connection, NodePorter reads node usage from the
+[Kubernetes Metrics API](https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/)
+about every 15 seconds. The cluster needs a provider such as Metrics Server,
+and the dashboard credentials need permission to list `nodes` in `metrics.k8s.io`.
+The Helm chart grants that permission to its service account. If metrics are
+unavailable, the dashboard shows their status and continues to display services
+and node capacity.
 
 ### Running container
 

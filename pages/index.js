@@ -4,6 +4,7 @@ import EnvironmentBanner from '../components/EnvironmentBanner';
 import Button from '../components/Button';
 import ErrorMessage from '../components/Error';
 import ClusterSummary from '../components/ClusterSummary';
+import UsageMetrics from '../components/UsageMetrics';
 import ServicesTable from '../components/ServicesTable';
 import ServiceFilters from '../components/ServiceFilters';
 import FilterButton from '../components/FilterButton';
@@ -131,6 +132,9 @@ export default function Home() {
           , total CPU: {Math.round(nodeSummary.totalCPU)} cores, total Memory:{' '}
           {nodeSummary.totalMemory} MiB
         </ClusterSummary>
+      )}
+      {['demo', 'local', 'in-cluster'].includes(envType) && (
+        <UsageMetrics key={envType} demo={envType === 'demo'} />
       )}
       {(availableNamespaces.length > 0 || availableTypes.length > 0) && (
         <FilterButton
