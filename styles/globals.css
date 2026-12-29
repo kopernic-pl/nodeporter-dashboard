@@ -1,15 +1,21 @@
 @import url('./palettes/dark.css');
 @import url('./palettes/light.css') (prefers-color-scheme: light);
 
+/* Keep the stripes on the body so the pulsing badge paints over a stable canvas. */
+html {
+  background-color: var(--retro-bg1);
+}
+
 body {
   min-height: 100vh;
   box-sizing: border-box;
+  margin: 0;
+  padding: 8px 8px 64px; /* Space for sticky footer */
   background: repeating-linear-gradient(
     135deg,
     var(--retro-bg1) 0 10px,
     var(--retro-bg2) 10px 20px
   );
-  padding-bottom: 64px; /* Space for sticky footer */
 }
 
 body,
