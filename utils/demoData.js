@@ -1,4 +1,14 @@
-const capacity = { cpu: '4', memory: '8Gi' };
+const cpuCores = 4;
+const memoryGiB = 8;
+const capacity = { cpu: String(cpuCores), memory: `${memoryGiB}Gi` };
+
+export function sampleDemoMetrics() {
+  return {
+    cpuCores: Math.round(cpuCores * (0.15 + Math.random() * 0.65) * 100) / 100,
+    memoryMiB: Math.round(memoryGiB * 1024 * (0.25 + Math.random() * 0.55)),
+    sampledAt: Date.now(),
+  };
+}
 
 export const demoNodes = [
   {

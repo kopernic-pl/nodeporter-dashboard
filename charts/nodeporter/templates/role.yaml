@@ -7,3 +7,6 @@ rules:
   - apiGroups: ['']
     resources: ['services', 'nodes']
     verbs: ['get', 'list', 'watch']
+  - apiGroups: ['metrics.k8s.io']
+    resources: ['nodes']
+    verbs: ['list']
