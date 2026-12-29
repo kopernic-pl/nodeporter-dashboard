@@ -17,6 +17,10 @@ const FilterContainer = styled.div`
     4px 4px 0 var(--retro-accent1),
     8px 8px 0 var(--retro-bg1);
 
+  @media (max-width: 480px) {
+    padding: 1rem;
+  }
+
   /* Light mode */
   @media (prefers-color-scheme: light) {
     background: var(--retro-surface);
@@ -27,10 +31,15 @@ const FilterContainer = styled.div`
 `;
 
 const FilterHeader = styled.div`
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
+  gap: 1rem;
   margin-bottom: 1.5rem;
+
+  @media (max-width: 768px) {
+    grid-template-columns: auto 1fr;
+  }
 
   h3 {
     margin: 0;
@@ -45,9 +54,9 @@ const FilterHeader = styled.div`
 `;
 
 const FilterStats = styled.span`
+  text-align: right;
   font-size: 0.7rem;
   color: var(--retro-accent2);
-  margin-right: 1rem;
 
   /* Light mode */
   @media (prefers-color-scheme: light) {
@@ -56,6 +65,11 @@ const FilterStats = styled.span`
 `;
 
 const ClearButton = styled.button`
+  @media (max-width: 768px) {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
   font-family: 'Press Start 2P', 'VT323', monospace;
   background: var(--retro-accent2);
   color: var(--retro-bg1);
@@ -199,14 +213,14 @@ const ServiceFilters = ({
     <FilterContainer>
       <FilterHeader>
         <h3>FILTERS</h3>
-        <div>
-          {stats.hasActiveFilters && (
+        {stats.hasActiveFilters && (
+          <>
             <FilterStats>
               {stats.filteredCount} / {stats.totalServices} SERVICES
             </FilterStats>
-          )}
-          {stats.hasActiveFilters && <ClearButton onClick={clearFilters}>CLEAR ALL</ClearButton>}
-        </div>
+            <ClearButton onClick={clearFilters}>CLEAR ALL</ClearButton>
+          </>
+        )}
       </FilterHeader>
 
       {/* Namespace Filters */}
